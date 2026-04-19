@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>AiR DJ Character - Hosted</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: transparent;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            margin: 20px;
+        }
+
+        .character-container {
+            position: relative;
+            width: 90vw;
+            height: 50.625vw; /* 16:9 aspect ratio */
+            max-height: 80vh;
+            max-width: 142.22vh;
+            margin: 0 auto;
+            background: transparent;
+            border: 2px solid #333;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transition: all 0.3s ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .layer img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: inherit;
+        }
+
+        .background { z-index: 1; }
+        .character { z-index: 2; opacity: 0; }
+        .character.active { opacity: 1; }
+        .foreground { z-index: 3; }
+
+        /* Character state animations */
+        .idle img {
+            animation: breathe 4s ease-in-out infinite;
+        }
+
+        .dancing-1 img {
+            animation: dance-sequence 2s ease-in-out infinite;
+        }
+
+        .dancing-2 img {
+            animation: dance-sequence 2s ease-in-out infinite 0.66s;
+        }
+
+        .dancing-3 img {
+            animation: dance-sequence 2s ease-in-out infinite 1.33s;
+        }
+
+        .changing-1 img {
+            animation: change-sequence 1.8s ease-in-out infinite;
+        }
+
+        .changing-2 img {
+            animation: change-sequence 1.8s ease-in-out infinite 0.6s;
+        }
+
+        .changing-3 img {
+            animation: change-sequence 1.8s ease-in-out infinite 1.2s;
+        }
+
+        .speaking-head img {
+            animation: speak-head-bob 0.8s ease-in-out infinite;
+        }
+
+        .speaking-head img.light {
+            animation: speak-head-bob-light 1.2s ease-in-out infinite;
+        }
+
+        .speaking-head img.strong {
+            animation: speak-head-bob-strong 0.6s ease-in-out infinite;
+        }
+
+        .reading-head img {
+            animation: read-head-scan 3s ease-in-out infinite;
+        }
+
+        /* Animations */
+        @keyframes breathe {
+            0%, 100% {
+                transform: translateY(0px) scale(1);
+            }
+            50% {
+                transform: translateY(-2px) scale(1.002);
+            }
+        }
+
+        @keyframes dance-sequence {
+            0%, 100% {
+                opacity: 1;
+                transform: translateY(0px) scale(1);
+            }
+            33% {
+                opacity: 0;
+                transform: translateY(-3px) scale(1.005);
+            }
+            66% {
+                opacity: 0;
+                transform: translateY(-1px) scale(1.002);
+            }
+        }
+
+        @keyframes change-sequence {
+            0%, 100% {
+                opacity: 1;
+                transform: translateY(0px);
+            }
+            33% {
+                opacity: 0;
+                transform: translateY(-1px);
+            }
+            66% {
+                opacity: 0;
+                transform: translateY(-2px);
+            }
+        }
+
+        @keyframes speak-head-bob {
+            0%, 100% {
+                transform: translateY(0px) rotate(0deg);
+            }
+            25% {
+                transform: translateY(-1px) rotate(-0.5deg);
+            }
+            50% {
+                transform: translateY(-2px) rotate(0deg);
+            }
+            75% {
+                transform: translateY(-1px) rotate(0.5deg);
+            }
+        }
+
+        @keyframes speak-head-bob-light {
+            0%, 100% {
+                transform: translateY(0px) rotate(0deg);
+            }
+            50% {
+                transform: translateY(-1px) rotate(0deg);
+            }
+        }
+
+        @keyframes speak-head-bob-strong {
+            0%, 100% {
+                transform: translateY(0px) rotate(0deg);
+            }
+            20% {
+                transform: translateY(-2px) rotate(-1deg);
+            }
+            40% {
+                transform: translateY(-3px) rotate(0deg);
+            }
+            60% {
+                transform: translateY(-2px) rotate(1deg);
+            }
+            80% {
+                transform: translateY(-1px) rotate(0deg);
+            }
+        }
+
+        @keyframes read-head-scan {
+            0%, 100% {
+                transform: translateY(3px) rotate(-2deg);
+            }
+            25% {
+                transform: translateY(2px) rotate(-1deg);
+            }
+            50% {
+                transform: translateY(3px) rotate(0deg);
+            }
+            75% {
+                transform: translateY(2px) rotate(-1deg);
+            }
+        }
+
+        .controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 8px;
+            color: white;
+            font-size: 12px;
+            max-width: 300px;
+            z-index: 1000;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        button {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 3px;
+            background: #007acc;
+            color: white;
+            cursor: pointer;
+            font-size: 10px;
+        }
+
+        button:hover { background: #0066aa; }
+        button.active { background: #ff6600; }
+
+        .status {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 6px;
+            border-radius: 3px;
+            font-family: monospace;
+            font-size: 10px;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <h3>🎧 AiR DJ Test</h3>
+        <div class="button-group">
+            <button onclick="setState('Idle')" class="active" id="idle-btn">Idle</button>
+            <button onclick="setState('dancing')" id="dancing-btn">Dancing</button>
+            <button onclick="setState('changing_track')" id="changing-btn">Change Track</button>
+            <button onclick="setState('speaking')" id="speaking-btn">Speaking</button>
+            <button onclick="setState('reading')" id="reading-btn">Reading</button>
+        </div>
+        
+        <div class="button-group">
+            <button onclick="startSpeaking('light')">Light</button>
+            <button onclick="startSpeaking('medium')">Medium</button>
+            <button onclick="startSpeaking('strong')">Strong</button>
+            <button onclick="stopSpeaking()">Stop</button>
+        </div>
+        
+        <div class="status" id="status">Loading...</div>
+        
+        <p style="font-size: 9px; margin-top: 8px; opacity: 0.7;">
+            If transparency works: no black rectangles<br>
+            If still black: PNG files have embedded black backgrounds
+        </p>
+    </div>
+
+    <div class="character-container">
+        <!-- Background layer -->
+        <div class="layer background">
+            <img src="https://onairnow-ai.github.io/Animated-DJ---Flower-Power-Prototype/Background.png" alt="Studio Background" />
+        </div>
+        
+        <!-- Character states (single layer states) -->
+        <div class="layer character idle active" id="idle-layer">
+            <img src="https://onairnow-ai.github.io/Animated-DJ---Flower-Power-Prototype/Idle_1.png" alt="Idle pose" />
+        </div>
+        
+        <!-- Dancing frames -->
+        <div class="layer character dancing-1" id="dancing-1">
+            <img src="https://onairnow-ai.github.io/Animated-DJ---Flower-Power-Prototype/Dancing_1.png" alt="Dancing pose 1" />
+        </div>
+        <div class="layer character dancing-2" id="dancing-2">
+            <img src="https://onairnow-ai.github.io/Animated-DJ---Flower-Power-Prototype/Dancing_2.png" alt="Dancing pose 2" />
+        </div>
+        <div class="layer character dancing-3" id="dancing-3">
+            <img src="https://onairnow-ai.github.io/Animated-DJ---Flower-Power-Prototype/Dancing_3.png" alt="Dancing pose 3" />
+        </div>
+        
+        <!-- Changing track frames -->
+        <div class="layer character changing-1" id="changing-1">
+            <img src="https://onairnow-ai.github.io/Animated-DJ---Flower-Power-Prototype/Changing_LP_1.png" alt="Changing track pose 1" />
+        </div>
+        <div class="layer character changing-2" id="changing-2">
+            <img src="https://onairnow-ai.github.io/Animated-DJ---Flower-Power-Prototype/Changing_LP_2.png" alt="Changing track pose 2" />
+        </div>
+        <div class="layer character changing-3" id="changing-3">
+            <img src="https://onairnow-ai.github.io/Animated-DJ---Flower-Power-Prototype/Changing_LP_3.png" alt="Changing track pose 3" />
+        </div>
+        
+        <!-- Speaking states (separate head/body) -->
+        <!-- Speaking pose 1 -->
+        <div class="layer character speaking-body" id="speaking-1-body">
+            <img src="https://onairnow-ai.github.io/Animated-DJ---Flower-Power-Prototype/Speaking_1_Body.png" alt="Speaking body 1" />
+        </div>
+        <div class="layer character speaking-head" id="speaking-1-head">
+            <img src="https://onairnow-ai.github.io/Animated-DJ---Flower-Power-Prototype/Speaking_1_Head.png" alt="Speaking head 1" />
+        </div>
+        
+        <!-- Speaking pose 2 -->
+        <div class="layer character speaking-body" id="speaking-2-body">
+            <img src="https://onairnow-ai.github.io/Animated-DJ---Flower-Power-Prototype/Speaking_2_Body.png" alt="Speaking body 2" />
+        </div>
+        <div class="layer character speaking-head" id="speaking-2-head">
+            <img src="https://onairnow-ai.github.io/Animated-DJ---Flower-Power-Prototype/Speaking_2_Head.png" alt="Speaking head 2" />
+        </div>
+        
+        <!-- Reading state (separate head/body) -->
+        <div class="layer character reading-body" id="reading-body">
+            <img src="https://onairnow-ai.github.io/Animated-DJ---Flower-Power-Prototype/Reading_1_Body.png" alt="Reading body" />
+        </div>
+        <div class="layer character reading-head" id="reading-head">
+            <img src="https://onairnow-ai.github.io/Animated-DJ---Flower-Power-Prototype/Reading_1_Head.png" alt="Reading head" />
+        </div>
+        
+        <!-- Foreground layer (microphone, etc) -->
+        <div class="layer foreground">
+            <img src="https://onairnow-ai.github.io/Animated-DJ---Flower-Power-Prototype/Foreground.png" alt="Microphone and equipment" />
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let currentState = 'Idle';
+        let isSpeaking = false;
+        let speakingIntensity = 'medium';
+        let currentSpeakingPose = 1;
+        
+        // Get all layers
+        const layers = {
+            idle: document.getElementById('idle-layer'),
+            dancing: [
+                document.getElementById('dancing-1'),
+                document.getElementById('dancing-2'),
+                document.getElementById('dancing-3')
+            ],
+            changingTrack: [
+                document.getElementById('changing-1'),
+                document.getElementById('changing-2'),
+                document.getElementById('changing-3')
+            ],
+            speaking: {
+                body1: document.getElementById('speaking-1-body'),
+                head1: document.getElementById('speaking-1-head'),
+                body2: document.getElementById('speaking-2-body'),
+                head2: document.getElementById('speaking-2-head')
+            },
+            reading: {
+                body: document.getElementById('reading-body'),
+                head: document.getElementById('reading-head')
+            }
+        };
+
+        function hideAllLayers() {
+            layers.idle.classList.remove('active');
+            layers.dancing.forEach(layer => layer.classList.remove('active'));
+            layers.changingTrack.forEach(layer => layer.classList.remove('active'));
+            Object.values(layers.speaking).forEach(layer => layer.classList.remove('active'));
+            Object.values(layers.reading).forEach(layer => layer.classList.remove('active'));
+        }
+
+        function setCharacterState(stateName) {
+            hideAllLayers();
+            currentState = stateName;
+            
+            switch(stateName) {
+                case 'Idle':
+                    layers.idle.classList.add('active');
+                    break;
+                case 'dancing':
+                    layers.dancing.forEach(layer => layer.classList.add('active'));
+                    break;
+                case 'changing_track':
+                    layers.changingTrack.forEach(layer => layer.classList.add('active'));
+                    break;
+                case 'speaking':
+                    if (currentSpeakingPose === 1) {
+                        layers.speaking.body1.classList.add('active');
+                        layers.speaking.head1.classList.add('active');
+                        const img1 = layers.speaking.head1.querySelector('img');
+                        if (img1) {
+                            img1.className = img1.className.replace(/\b(light|strong)\b/g, '');
+                            if (speakingIntensity !== 'medium') {
+                                img1.classList.add(speakingIntensity);
+                            }
+                        }
+                    } else {
+                        layers.speaking.body2.classList.add('active');
+                        layers.speaking.head2.classList.add('active');
+                        const img2 = layers.speaking.head2.querySelector('img');
+                        if (img2) {
+                            img2.className = img2.className.replace(/\b(light|strong)\b/g, '');
+                            if (speakingIntensity !== 'medium') {
+                                img2.classList.add(speakingIntensity);
+                            }
+                        }
+                    }
+                    isSpeaking = true;
+                    break;
+                case 'reading':
+                    layers.reading.body.classList.add('active');
+                    layers.reading.head.classList.add('active');
+                    break;
+            }
+            
+            updateStatus();
+            updateButtons();
+        }
+
+        function startSpeaking(intensity = 'medium') {
+            speakingIntensity = intensity;
+            setCharacterState('speaking');
+            
+            const poseInterval = setInterval(() => {
+                if (currentState === 'speaking' && isSpeaking) {
+                    currentSpeakingPose = currentSpeakingPose === 1 ? 2 : 1;
+                    setCharacterState('speaking');
+                } else {
+                    clearInterval(poseInterval);
+                }
+            }, 3000);
+        }
+
+        function stopSpeaking() {
+            isSpeaking = false;
+            if (currentState === 'speaking') {
+                setCharacterState('Idle');
+            }
+        }
+
+        function setState(state) {
+            setCharacterState(state);
+        }
+
+        function updateStatus() {
+            document.getElementById('status').textContent = `State: ${currentState} | Speaking: ${isSpeaking ? 'Yes' : 'No'}`;
+        }
+
+        function updateButtons() {
+            document.querySelectorAll('.button-group button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            const btnId = currentState.toLowerCase().replace('_', '-') + '-btn';
+            const activeBtn = document.getElementById(btnId);
+            if (activeBtn) {
+                activeBtn.classList.add('active');
+            }
+        }
+
+        // Initialize
+        setCharacterState('Idle');
+
+        // Make functions available globally for Flutter WebView
+        window.setCharacterState = setCharacterState;
+        window.startSpeaking = startSpeaking;
+        window.stopSpeaking = stopSpeaking;
+        window.getCurrentState = () => currentState;
+        window.isSpeaking = () => isSpeaking;
+
+        console.log('AiR DJ Character loaded with hosted images');
+    </script>
+</body>
+</html>
